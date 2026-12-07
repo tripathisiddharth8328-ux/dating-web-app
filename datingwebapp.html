@@ -1,0 +1,819 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f4ef">
+  <meta name="description" content="A local-only dating app prototype. Your profile and activity stay in this browser.">
+  <title>Kindred — Meet at your own pace</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --paper: #f8f4ef;
+      --surface: #fffdfa;
+      --ink: #30242d;
+      --muted: #716872;
+      --plum: #713e5b;
+      --plum-dark: #552e46;
+      --plum-soft: #f2e8ee;
+      --sage: #667b69;
+      --sage-soft: #e8eee7;
+      --line: #e8dfd9;
+      --danger: #a13d42;
+      --serif: Georgia, "Times New Roman", serif;
+      --shadow: 0 16px 46px #3726300c;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+      outline: 3px solid #9a6c85;
+      outline-offset: 3px;
+    }
+    .app-shell { width: min(1120px, 100%); margin: 0 auto; padding: 0 26px; }
+    .topbar { min-height: 78px; display: flex; align-items: center; justify-content: space-between; gap: 20px; border-bottom: 1px solid var(--line); }
+    .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); font: 700 23px/1 var(--serif); letter-spacing: -.5px; }
+    .brand-mark { width: 35px; height: 35px; display: grid; place-items: center; background: var(--plum); color: white; border-radius: 50% 50% 45% 45%; font: 700 18px var(--serif); }
+    .top-note { margin: 0; color: var(--muted); font-size: 12px; text-align: right; }
+    .privacy-strip { margin-top: 17px; padding: 12px 15px; border: 1px solid #dfe7dd; border-radius: 10px; background: #eef2eb; color: #435647; font-size: 12px; }
+    .privacy-strip strong { color: #2f4334; }
+    .storage-warning { display: none; margin-top: 13px; padding: 11px 14px; border: 1px solid #e8c9c4; border-radius: 9px; background: #fff0ed; color: #7c292e; font-size: 13px; }
+    .storage-warning.visible { display: block; }
+    .main-nav { display: flex; gap: 5px; margin: 22px 0 0; border-bottom: 1px solid var(--line); }
+    .nav-tab { position: relative; min-height: 45px; padding: 9px 14px; border: 0; border-radius: 9px 9px 0 0; background: transparent; color: var(--muted); font-weight: 650; }
+    .nav-tab:hover { color: var(--plum); background: #f1e9e9; }
+    .nav-tab[aria-current="page"] { color: var(--plum); background: var(--surface); }
+    .nav-tab[aria-current="page"]:after { position: absolute; right: 12px; bottom: -1px; left: 12px; height: 3px; border-radius: 3px 3px 0 0; background: var(--plum); content: ""; }
+    .count-badge { display: inline-grid; min-width: 20px; height: 20px; margin-left: 4px; place-items: center; border-radius: 10px; background: var(--plum-soft); color: var(--plum); font-size: 11px; }
+    main { min-height: 65vh; padding: 30px 0 72px; }
+    .view { display: none; }
+    .view.active { display: block; }
+    .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin: 2px 0 22px; }
+    .eyebrow { margin: 0 0 6px; color: var(--sage); font-size: 10px; font-weight: 800; letter-spacing: 1.45px; text-transform: uppercase; }
+    h1, h2, h3 { color: var(--ink); }
+    h1 { margin: 0; font: 400 clamp(31px, 5vw, 45px)/1.08 var(--serif); letter-spacing: -1px; }
+    h2 { font: 400 26px/1.2 var(--serif); letter-spacing: -.35px; }
+    h3 { font: 400 21px/1.25 var(--serif); }
+    .page-heading p { max-width: 560px; margin: 9px 0 0; color: var(--muted); }
+    .button { min-height: 43px; padding: 9px 15px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font-weight: 650; transition: background-color .15s, transform .15s; }
+    .button:hover { border-color: #c9b9c3; background: white; }
+    .button-primary { border-color: var(--plum); background: var(--plum); color: white; }
+    .button-primary:hover { border-color: var(--plum-dark); background: var(--plum-dark); color: white; }
+    .button-soft { border-color: #e7d8e0; background: var(--plum-soft); color: var(--plum); }
+    .button-sage { border-color: #d3ded2; background: var(--sage-soft); color: #405844; }
+    .button-danger { border-color: #e7c8c6; background: #fff8f6; color: var(--danger); }
+    .button:disabled { cursor: not-allowed; opacity: .55; }
+    .welcome-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, .7fr); gap: 25px; align-items: center; margin: 10px 0 25px; padding: clamp(22px, 5vw, 40px); border: 1px solid #eadfe2; border-radius: 17px; background: linear-gradient(118deg, #f3e8ec 0%, #f7eee7 64%, #e8eee7 100%); }
+    .welcome-card h2 { max-width: 540px; margin: 0; font-size: clamp(30px, 4vw, 43px); }
+    .welcome-card p { max-width: 550px; margin: 12px 0 18px; color: #61545e; }
+    .welcome-art { display: grid; min-height: 180px; place-items: center; color: #7a5369; font: 400 115px/.9 var(--serif); }
+    .filters { display: grid; grid-template-columns: minmax(190px, 1.5fr) repeat(2, minmax(125px, .7fr)) auto; gap: 10px; align-items: end; margin: 0 0 18px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: #fffdfaaf; }
+    .form-field { display: grid; gap: 5px; min-width: 0; }
+    .form-field label { color: #554951; font-size: 12px; font-weight: 700; }
+    .form-field input, .form-field select, .form-field textarea { width: 100%; min-height: 43px; padding: 9px 11px; border: 1px solid #dcd3cf; border-radius: 8px; background: white; color: var(--ink); }
+    .form-field textarea { min-height: 110px; resize: vertical; }
+    .form-field input[type="file"] { padding: 7px; }
+    .form-hint { margin: 0; color: var(--muted); font-size: 11px; }
+    .results-line { display: flex; justify-content: space-between; gap: 12px; margin: 0 2px 12px; color: var(--muted); font-size: 12px; }
+    .profile-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 17px; }
+    .person-card { display: flex; min-width: 0; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); box-shadow: var(--shadow); }
+    .person-art { position: relative; display: grid; min-height: 225px; place-items: center; overflow: hidden; background: linear-gradient(145deg, #c99eaa, #79586c); color: #fffaf8; }
+    .person-art:before { position: absolute; inset: 14px; border: 1px solid #ffffff70; border-radius: 50% 48% 46% 52%; content: ""; transform: rotate(-9deg); }
+    .person-initial { z-index: 1; font: 400 85px/.9 var(--serif); text-shadow: 0 2px 18px #3a24334d; }
+    .person-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .person-art img[hidden] { display: none; }
+    .person-art.tone-2 { background: linear-gradient(145deg, #d2a27d, #865343); }
+    .person-art.tone-3 { background: linear-gradient(145deg, #82939d, #495966); }
+    .person-art.tone-4 { background: linear-gradient(145deg, #b49b77, #786449); }
+    .person-art.tone-5 { background: linear-gradient(145deg, #9b7889, #594453); }
+    .person-art.tone-6 { background: linear-gradient(145deg, #8ca49b, #45675e); }
+    .person-content { display: flex; flex: 1; flex-direction: column; padding: 15px 16px 16px; }
+    .person-title { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .person-title h3 { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+    .person-title span { flex: none; color: var(--muted); font-size: 13px; }
+    .person-bio { display: -webkit-box; min-height: 3.1em; margin: 9px 0 12px; overflow: hidden; color: #665c64; font-size: 13px; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    .tag-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .interest-tag { padding: 4px 9px; border-radius: 20px; background: var(--sage-soft); color: #475b49; font-size: 10px; font-weight: 650; }
+    .person-actions { display: flex; gap: 8px; margin-top: auto; padding-top: 16px; }
+    .person-actions .button { flex: 1; padding-right: 8px; padding-left: 8px; }
+    .empty-state { grid-column: 1/-1; padding: 42px 20px; border: 1px dashed #d8ccc9; border-radius: 12px; background: #fffdfa99; color: var(--muted); text-align: center; }
+    .empty-state h2 { margin: 0 0 7px; font-size: 24px; }
+    .empty-state p { margin: 0; }
+    .local-only-note { margin: 21px 0 0; padding: 13px 15px; border: 1px solid #e6ddd1; border-radius: 9px; background: #faf6ed; color: #665d4c; font-size: 12px; }
+    .profile-layout { display: grid; grid-template-columns: minmax(230px, .75fr) minmax(0, 1.4fr); gap: 20px; align-items: start; }
+    .panel { padding: 20px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); box-shadow: var(--shadow); }
+    .preview-card { text-align: center; }
+    .preview-avatar { position: relative; display: grid; width: min(100%, 260px); aspect-ratio: 4/4.5; margin: 0 auto 17px; place-items: center; overflow: hidden; border-radius: 13px; background: linear-gradient(145deg, #b38b9d, #68465b); color: white; font: 400 92px/1 var(--serif); }
+    .preview-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .preview-avatar img[hidden] { display: none; }
+    .preview-card h2 { margin: 0; }
+    .preview-card p { color: var(--muted); }
+    .profile-form { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
+    .profile-form .full { grid-column: 1/-1; }
+    .profile-form .form-actions { display: flex; flex-wrap: wrap; gap: 9px; grid-column: 1/-1; margin-top: 2px; }
+    .form-error { min-height: 20px; margin: 0; color: var(--danger); font-size: 12px; }
+    .settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .settings-card { padding: 19px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+    .settings-card h2 { margin: 0 0 8px; font-size: 22px; }
+    .settings-card p { color: var(--muted); font-size: 13px; }
+    .settings-card .button { margin: 4px 7px 0 0; }
+    .privacy-list { padding-left: 19px; color: #5d535c; font-size: 13px; }
+    .privacy-list li { margin: 5px 0; }
+    .demo-label { display: inline-flex; padding: 4px 8px; border-radius: 14px; background: #f1ece2; color: #71603e; font-size: 10px; font-weight: 750; letter-spacing: .5px; text-transform: uppercase; }
+    .toast { position: fixed; z-index: 20; right: 20px; bottom: 20px; max-width: min(430px, calc(100% - 40px)); padding: 12px 16px; border: 1px solid #cbd9ce; border-radius: 9px; background: #edf5ee; color: #2d4d36; box-shadow: 0 8px 26px #20192220; }
+    .toast.error { border-color: #e8c9c4; background: #fff0ed; color: #7c292e; }
+    .toast[hidden] { display: none; }
+    .profile-dialog { width: min(520px, calc(100% - 26px)); max-height: 90vh; padding: 0; border: 0; border-radius: 14px; color: var(--ink); box-shadow: 0 24px 75px #20172255; }
+    .profile-dialog::backdrop { background: #291c27a6; backdrop-filter: blur(2px); }
+    .dialog-head { position: sticky; z-index: 1; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 15px 19px; border-bottom: 1px solid var(--line); background: var(--surface); }
+    .dialog-head h2 { margin: 0; font-size: 23px; }
+    .dialog-close { width: 42px; height: 42px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: 24px; }
+    .dialog-content { padding: 18px 20px 21px; }
+    .dialog-content .person-art { min-height: 235px; border-radius: 10px; }
+    .dialog-content .person-bio { display: block; min-height: unset; overflow: visible; -webkit-line-clamp: unset; }
+    .dialog-actions { display: flex; gap: 9px; margin-top: 17px; }
+    .dialog-actions .button { flex: 1; }
+    .footer-note { margin: 26px 0 0; color: var(--muted); font-size: 11px; text-align: center; }
+    @media (max-width: 850px) {
+      .profile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .filters { grid-template-columns: minmax(170px, 1fr) repeat(2, minmax(115px, .7fr)); }
+      .filters .filter-reset { grid-column: 1/-1; }
+    }
+    @media (max-width: 640px) {
+      .app-shell { padding-right: 16px; padding-left: 16px; }
+      .topbar { min-height: 67px; }
+      .brand { font-size: 21px; }
+      .top-note { max-width: 130px; font-size: 10px; }
+      .main-nav { position: fixed; z-index: 10; right: 0; bottom: 0; left: 0; justify-content: space-around; gap: 0; margin: 0; padding: 5px 4px max(5px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); border-bottom: 0; background: #fffdfaF5; box-shadow: 0 -7px 25px #30242d0b; }
+      .nav-tab { display: grid; min-width: 0; min-height: 54px; flex: 1; align-content: center; justify-items: center; gap: 1px; padding: 5px 2px; border-radius: 8px; font-size: 10px; line-height: 1.1; }
+      .nav-tab[aria-current="page"]:after { right: 9px; left: 9px; }
+      .count-badge { min-width: 16px; height: 16px; margin-left: 2px; font-size: 9px; }
+      main { min-height: 60vh; padding: 23px 0 90px; }
+      .page-heading { align-items: flex-start; flex-direction: column; gap: 12px; margin-bottom: 17px; }
+      .page-heading > .button { width: 100%; }
+      .welcome-card { grid-template-columns: 1fr; gap: 0; padding: 23px; }
+      .welcome-art { display: none; }
+      .profile-grid { gap: 11px; }
+      .person-art { min-height: 165px; }
+      .person-initial { font-size: 67px; }
+      .person-content { padding: 11px; }
+      .person-title h3 { font-size: 18px; }
+      .person-bio { font-size: 12px; }
+      .person-actions { flex-direction: column; gap: 6px; padding-top: 11px; }
+      .person-actions .button { min-height: 39px; }
+      .filters { grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px; }
+      .filters .filter-search { grid-column: 1/-1; }
+      .filters .filter-reset { grid-column: 1/-1; }
+      .profile-layout { grid-template-columns: 1fr; }
+      .preview-avatar { width: 170px; aspect-ratio: 1; }
+      .settings-grid { grid-template-columns: 1fr; }
+      .toast { right: 12px; bottom: 78px; left: 12px; max-width: none; }
+      .footer-note { margin-top: 18px; }
+    }
+    @media (max-width: 390px) {
+      .profile-grid { grid-template-columns: 1fr; }
+      .person-art { min-height: 205px; }
+      .person-actions { flex-direction: row; }
+      .profile-form { grid-template-columns: 1fr; }
+      .profile-form .full, .profile-form .form-actions { grid-column: auto; }
+      .results-line span:last-child { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *:before, *:after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-shell topbar">
+    <a class="brand" href="#" id="brandHome" aria-label="Kindred home">
+      <span class="brand-mark" aria-hidden="true">k</span><span>kindred</span>
+    </a>
+    <p class="top-note">A little more connection,<br>at your own pace.</p>
+  </header>
+  <div class="app-shell">
+    <aside class="privacy-strip" aria-label="Privacy notice">
+      <strong>Just for this browser.</strong> Your profile and activity stay on this device. Nothing is synced or backed up. Anyone using this browser profile may see it, and browser storage is not encrypted or secure.
+    </aside>
+    <div class="storage-warning" id="storageWarning" role="status"></div>
+    <nav class="main-nav" aria-label="Main navigation">
+      <button class="nav-tab" type="button" data-view="discover" aria-current="page">Discover</button>
+      <button class="nav-tab" type="button" data-view="likes">Likes <span class="count-badge" id="likesCount">0</span></button>
+      <button class="nav-tab" type="button" data-view="matches">Matches <span class="count-badge" id="matchesCount">0</span></button>
+      <button class="nav-tab" type="button" data-view="profile">My Profile</button>
+      <button class="nav-tab" type="button" data-view="settings">Settings</button>
+    </nav>
+    <main>
+      <section class="view active" id="discoverView" aria-labelledby="discoverTitle">
+        <div class="welcome-card" id="welcomeCard" hidden>
+          <div>
+            <p class="eyebrow">A thoughtful little prototype</p>
+            <h2 id="discoverTitle">Good connections start with being yourself.</h2>
+            <p>Create a profile to begin exploring. You’re in control: this demo keeps everything in this browser and never sends it to anyone.</p>
+            <button class="button button-primary" type="button" id="createProfileButton">Create your profile</button>
+          </div>
+          <div class="welcome-art" aria-hidden="true">♡</div>
+        </div>
+        <div id="discoveryContent">
+          <div class="page-heading">
+            <div><p class="eyebrow">A few people to meet</p><h1 id="discoverHeading">Discover</h1><p>Browse fictional demo profiles and see who catches your eye.</p></div>
+            <span class="demo-label">Fictional demo profiles</span>
+          </div>
+          <form class="filters" id="filterForm" aria-label="Filter profiles">
+            <div class="form-field filter-search"><label for="profileSearch">Search profiles</label><input id="profileSearch" type="search" placeholder="Name, bio, or interest"></div>
+            <div class="form-field"><label for="minAge">Age from</label><select id="minAge"></select></div>
+            <div class="form-field"><label for="maxAge">Age to</label><select id="maxAge"></select></div>
+            <button class="button filter-reset" type="button" id="resetFilters">Clear filters</button>
+          </form>
+          <div class="results-line"><span id="resultsCount" aria-live="polite"></span><span>All profiles are fictional demo content.</span></div>
+          <div class="profile-grid" id="discoverGrid"></div>
+        </div>
+      </section>
+      <section class="view" id="likesView" aria-labelledby="likesTitle">
+        <div class="page-heading"><div><p class="eyebrow">People you chose to like</p><h1 id="likesTitle">Your likes</h1><p>Only saved in this browser. A like here does not notify anyone.</p></div></div>
+        <div class="profile-grid" id="likesGrid"></div>
+      </section>
+      <section class="view" id="matchesView" aria-labelledby="matchesTitle">
+        <div class="page-heading"><div><p class="eyebrow">A mutual spark</p><h1 id="matchesTitle">Matches</h1><p>Matches are simulated locally when a fictional demo profile has also liked you.</p></div></div>
+        <div class="profile-grid" id="matchesGrid"></div>
+        <p class="local-only-note">There is no messaging service in this prototype. Your activity is not sent to another person.</p>
+      </section>
+      <section class="view" id="profileView" aria-labelledby="profilePageTitle">
+        <div class="page-heading"><div><p class="eyebrow">Your little introduction</p><h1 id="profilePageTitle">My profile</h1><p id="profileIntro">Add a few details to make your profile your own.</p></div></div>
+        <div class="profile-layout">
+          <section class="panel preview-card" aria-label="Profile preview">
+            <div class="preview-avatar" id="profileAvatar"><span id="profileInitial" aria-hidden="true">?</span><img id="profilePhotoPreview" alt="" hidden></div>
+            <h2 id="profilePreviewName">Your name</h2>
+            <p id="profilePreviewAge">Your age</p>
+            <p id="profilePreviewBio">A little about you will appear here.</p>
+            <div class="tag-row justify-content-center" id="profilePreviewInterests"></div>
+          </section>
+          <form class="panel profile-form" id="profileForm">
+            <div class="form-field"><label for="displayName">Display name <span aria-hidden="true">*</span></label><input id="displayName" name="displayName" maxlength="40" autocomplete="nickname" required></div>
+            <div class="form-field"><label for="age">Age (18+) <span aria-hidden="true">*</span></label><input id="age" name="age" type="number" min="18" max="120" inputmode="numeric" required></div>
+            <div class="form-field full"><label for="bio">Short bio</label><textarea id="bio" name="bio" maxlength="280" placeholder="A small detail that makes you, you…"></textarea><p class="form-hint">Up to 280 characters. Avoid sharing private or identifying details.</p></div>
+            <div class="form-field full"><label for="interests">Interests</label><input id="interests" name="interests" maxlength="180" placeholder="Books, gardening, long walks"><p class="form-hint">Separate interests with commas.</p></div>
+            <div class="form-field full"><label for="photo">Profile photo (optional)</label><input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp"><p class="form-hint">JPG, PNG, or WebP only; maximum 1.5 MB. Stored in this browser, not encrypted.</p></div>
+            <p class="form-error full" id="profileError" role="alert"></p>
+            <div class="form-actions"><button class="button button-primary" type="submit">Save profile</button><button class="button" type="button" id="removePhotoButton" hidden>Remove photo</button></div>
+          </form>
+        </div>
+        <p class="local-only-note">Profile creation requires you to be 18 or older. This demo does not collect contact details or precise location.</p>
+      </section>
+      <section class="view" id="settingsView" aria-labelledby="settingsTitle">
+        <div class="page-heading"><div><p class="eyebrow">Your data, your choice</p><h1 id="settingsTitle">Settings</h1><p>Everything here is saved only in the current browser profile.</p></div></div>
+        <div class="settings-grid">
+          <section class="settings-card"><h2>Privacy, plainly</h2><p>This is a single-device prototype, not a secure dating service.</p><ul class="privacy-list"><li>Nothing is uploaded, synced, or backed up.</li><li>People sharing this browser profile may see saved data.</li><li>Browser storage is not encrypted and may be cleared by the browser.</li><li>Do not store sensitive or identifying personal information here.</li><li>Seed profiles are fictional demo content; no one receives your likes.</li></ul></section>
+          <section class="settings-card"><h2>Take a copy</h2><p>Download a readable JSON file containing this app’s saved profile, preferences, and activity.</p><button class="button button-sage" type="button" id="exportButton">Export app data</button></section>
+          <section class="settings-card"><h2>Reset demo activity</h2><p>Clear likes, passes, matches, and filters. Your profile will be kept.</p><button class="button" type="button" id="resetDemoButton">Reset demo data</button></section>
+          <section class="settings-card"><h2>Delete saved data</h2><p>Permanently remove this app’s saved data from this browser. You’ll return to the welcome screen.</p><button class="button button-danger" type="button" id="deleteDataButton">Delete my saved data</button></section>
+        </div>
+      </section>
+      <p class="footer-note">Kindred is a local-only prototype. No real accounts, messaging, or matchmaking service.</p>
+    </main>
+  </div>
+  <dialog class="profile-dialog" id="detailDialog" aria-labelledby="detailName">
+    <div class="dialog-head"><h2 id="detailName"></h2><button class="dialog-close" type="button" id="closeDetail" aria-label="Close profile details">×</button></div>
+    <div class="dialog-content">
+      <div class="person-art" id="detailArt"><span class="person-initial" id="detailInitial" aria-hidden="true"></span><img id="detailPhoto" alt="" hidden></div>
+      <p class="eyebrow mt-3" id="detailAge"></p>
+      <p class="person-bio" id="detailBio"></p>
+      <div class="tag-row" id="detailInterests"></div>
+      <p class="form-hint mt-3 mb-0">Fictional demo profile — actions stay in this browser.</p>
+      <div class="dialog-actions"><button class="button button-soft" type="button" id="detailPass">Pass</button><button class="button button-primary" type="button" id="detailLike">Like</button></div>
+    </div>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <script>
+    (() => {
+      "use strict";
+      const STORAGE_KEY = "kindred-dating-demo-v1";
+      const VERSION = 1;
+      const MAX_PHOTO_BYTES = 1.5 * 1024 * 1024;
+      const seedProfiles = [
+        { id: "mira", name: "Mira", age: 29, bio: "Collector of tiny joys, museum afternoons, and recipes I mostly follow.", interests: ["Art", "Cooking", "Old films"], tone: "tone-1", demoLike: true },
+        { id: "leo", name: "Leo", age: 32, bio: "Usually happiest outside, especially if there's a good book waiting at home.", interests: ["Hiking", "Books", "Coffee"], tone: "tone-2", demoLike: false },
+        { id: "sam", name: "Sam", age: 27, bio: "I make playlists for road trips and take the scenic route whenever I can.", interests: ["Music", "Road trips", "Plants"], tone: "tone-3", demoLike: false },
+        { id: "nina", name: "Nina", age: 34, bio: "A curious mind, a soft spot for dogs, and an ambitious weekend brunch.", interests: ["Gardening", "Food", "Dogs"], tone: "tone-4", demoLike: true },
+        { id: "jules", name: "Jules", age: 30, bio: "Here for kind conversation, spontaneous dancing, and finding the best dumplings.", interests: ["Dancing", "Food", "Travel"], tone: "tone-5", demoLike: false },
+        { id: "alex", name: "Alex", age: 36, bio: "Slow mornings, good company, and learning something new every week.", interests: ["Ceramics", "Nature", "Podcasts"], tone: "tone-6", demoLike: false }
+      ];
+      const defaultPreferences = { minAge: 18, maxAge: 99, query: "" };
+      const storageWarning = document.getElementById("storageWarning");
+      const toast = document.getElementById("toast");
+      let toastTimer;
+      let currentView = "discover";
+      let detailProfileId = null;
+      let state;
+      let storageBlocked = false;
+      const storage = {
+        read() { return window.localStorage.getItem(STORAGE_KEY); },
+        write(value) { window.localStorage.setItem(STORAGE_KEY, value); },
+        remove() { window.localStorage.removeItem(STORAGE_KEY); }
+      };
+      const createDefaultState = () => ({
+        version: VERSION,
+        profile: null,
+        preferences: { ...defaultPreferences },
+        profiles: seedProfiles.map(profile => ({ ...profile, interests: [...profile.interests] })),
+        likes: [],
+        passes: [],
+        matches: []
+      });
+      function showStorageWarning(message) {
+        storageWarning.textContent = message;
+        storageWarning.classList.add("visible");
+      }
+      function hideStorageWarning() {
+        storageWarning.textContent = "";
+        storageWarning.classList.remove("visible");
+      }
+      function notify(message, error) {
+        window.clearTimeout(toastTimer);
+        toast.textContent = message;
+        toast.classList.toggle("error", Boolean(error));
+        toast.hidden = false;
+        toastTimer = window.setTimeout(() => { toast.hidden = true; }, 3600);
+      }
+      function isValidProfile(profile) {
+        return profile === null || (
+          profile && typeof profile.name === "string" && profile.name.length <= 40 &&
+          Number.isInteger(profile.age) && profile.age >= 18 && profile.age <= 120 &&
+          typeof profile.bio === "string" && profile.bio.length <= 280 &&
+          Array.isArray(profile.interests) && profile.interests.every(item => typeof item === "string" && item.length <= 30) &&
+          (profile.photo === null || (typeof profile.photo === "string" && profile.photo.startsWith("data:image/")))
+        );
+      }
+      function isValidState(value) {
+        return value && value.version === VERSION && isValidProfile(value.profile) &&
+          value.preferences && Number.isInteger(value.preferences.minAge) &&
+          Number.isInteger(value.preferences.maxAge) && typeof value.preferences.query === "string" &&
+          Array.isArray(value.profiles) && value.profiles.length === seedProfiles.length &&
+          value.profiles.every(profile => seedProfiles.some(seed => seed.id === profile.id)) &&
+          Array.isArray(value.likes) && value.likes.every(id => typeof id === "string") &&
+          Array.isArray(value.passes) && value.passes.every(id => typeof id === "string") &&
+          Array.isArray(value.matches) && value.matches.every(id => typeof id === "string");
+      }
+      function loadState() {
+        let saved;
+        try {
+          saved = storage.read();
+        } catch (error) {
+          state = createDefaultState();
+          storageBlocked = true;
+          showStorageWarning("Browser storage is unavailable. The prototype will work for this page session, but changes cannot be saved.");
+          return;
+        }
+        if (saved === null) {
+          state = createDefaultState();
+          persistState(true);
+          return;
+        }
+        let parsed;
+        try {
+          parsed = JSON.parse(saved);
+        } catch (error) {
+          state = createDefaultState();
+          storageBlocked = true;
+          showStorageWarning("Saved app data is malformed. A fresh in-memory demo is shown; your existing browser data has not been overwritten.");
+          return;
+        }
+        if (!isValidState(parsed)) {
+          state = createDefaultState();
+          storageBlocked = true;
+          showStorageWarning("Saved app data is malformed or from an unsupported version. A fresh in-memory demo is shown; your existing browser data has not been overwritten.");
+          return;
+        }
+        state = parsed;
+        state.preferences.minAge = Math.max(18, Math.min(120, state.preferences.minAge));
+        state.preferences.maxAge = Math.max(state.preferences.minAge, Math.min(120, state.preferences.maxAge));
+        state.profiles = seedProfiles.map(profile => ({ ...profile, interests: [...profile.interests] }));
+        updateMatches();
+        if (!storageBlocked) persistState(true);
+      }
+      function updateMatches() {
+        const likeSet = new Set(state.likes);
+        state.matches = state.profiles.filter(profile => likeSet.has(profile.id) && profile.demoLike).map(profile => profile.id);
+      }
+      function persistState(silent) {
+        updateMatches();
+        try {
+          storage.write(JSON.stringify(state));
+          storageBlocked = false;
+          hideStorageWarning();
+          return true;
+        } catch (error) {
+          storageBlocked = true;
+          showStorageWarning("Could not save changes in this browser. Storage may be unavailable or full. Your current changes remain visible until you leave this page.");
+          if (!silent) notify("Changes are not saved to browser storage.", true);
+          return false;
+        }
+      }
+      function saveState(message) {
+        const saved = persistState(false);
+        render();
+        if (saved && message) notify(message, false);
+      }
+      function setView(view) {
+        currentView = view;
+        document.querySelectorAll(".view").forEach(section => {
+          section.classList.toggle("active", section.id === view + "View");
+        });
+        document.querySelectorAll(".nav-tab").forEach(button => {
+          if (button.dataset.view === view) button.setAttribute("aria-current", "page");
+          else button.removeAttribute("aria-current");
+        });
+        if (view === "profile") fillProfileForm();
+        window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      }
+      function addTag(parent, text) {
+        const tag = document.createElement("span");
+        tag.className = "interest-tag";
+        tag.textContent = text;
+        parent.append(tag);
+      }
+      function makeEmpty(title, description, buttonLabel, onClick) {
+        const box = document.createElement("div");
+        box.className = "empty-state";
+        const heading = document.createElement("h2");
+        heading.textContent = title;
+        const paragraph = document.createElement("p");
+        paragraph.textContent = description;
+        box.append(heading, paragraph);
+        if (buttonLabel && onClick) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "button button-primary mt-3";
+          button.textContent = buttonLabel;
+          button.addEventListener("click", onClick);
+          box.append(button);
+        }
+        return box;
+      }
+      function addAvatar(container, profile, imageElement, initialElement) {
+        container.className = "person-art " + (profile.tone || "");
+        initialElement.textContent = profile.name.charAt(0).toUpperCase();
+        if (profile.photo) {
+          imageElement.src = profile.photo;
+          imageElement.alt = "Profile photo of " + profile.name;
+          imageElement.hidden = false;
+        } else {
+          imageElement.removeAttribute("src");
+          imageElement.alt = "";
+          imageElement.hidden = true;
+        }
+      }
+      function createProfileCard(profile, context) {
+        const article = document.createElement("article");
+        article.className = "person-card";
+        const art = document.createElement("div");
+        art.className = "person-art " + (profile.tone || "");
+        art.setAttribute("aria-hidden", profile.photo ? "false" : "true");
+        const initial = document.createElement("span");
+        initial.className = "person-initial";
+        initial.textContent = profile.name.charAt(0).toUpperCase();
+        const image = document.createElement("img");
+        image.hidden = true;
+        if (profile.photo) {
+          image.src = profile.photo;
+          image.alt = "Profile photo of " + profile.name;
+          image.hidden = false;
+          art.removeAttribute("aria-hidden");
+        }
+        art.append(initial, image);
+        const content = document.createElement("div");
+        content.className = "person-content";
+        const titleLine = document.createElement("div");
+        titleLine.className = "person-title";
+        const name = document.createElement("h3");
+        name.textContent = profile.name;
+        const age = document.createElement("span");
+        age.textContent = String(profile.age);
+        titleLine.append(name, age);
+        const bio = document.createElement("p");
+        bio.className = "person-bio";
+        bio.textContent = profile.bio;
+        const tags = document.createElement("div");
+        tags.className = "tag-row";
+        profile.interests.forEach(item => addTag(tags, item));
+        const actions = document.createElement("div");
+        actions.className = "person-actions";
+        const detailButton = document.createElement("button");
+        detailButton.type = "button";
+        detailButton.className = "button";
+        detailButton.textContent = "Details";
+        detailButton.setAttribute("aria-label", "View details for " + profile.name);
+        detailButton.addEventListener("click", () => openDetails(profile.id));
+        actions.append(detailButton);
+        if (context === "discover") {
+          const passButton = document.createElement("button");
+          passButton.type = "button";
+          passButton.className = "button";
+          passButton.textContent = "Pass";
+          passButton.setAttribute("aria-label", "Pass on " + profile.name);
+          passButton.addEventListener("click", () => chooseProfile(profile.id, "pass"));
+          const likeButton = document.createElement("button");
+          likeButton.type = "button";
+          likeButton.className = "button button-primary";
+          likeButton.textContent = "Like";
+          likeButton.setAttribute("aria-label", "Like " + profile.name);
+          likeButton.addEventListener("click", () => chooseProfile(profile.id, "like"));
+          actions.append(passButton, likeButton);
+        } else if (context === "likes") {
+          const unlikeButton = document.createElement("button");
+          unlikeButton.type = "button";
+          unlikeButton.className = "button button-soft";
+          unlikeButton.textContent = "Remove like";
+          unlikeButton.addEventListener("click", () => chooseProfile(profile.id, "pass"));
+          actions.append(unlikeButton);
+        } else {
+          const matchLabel = document.createElement("span");
+          matchLabel.className = "button button-sage text-center";
+          matchLabel.textContent = "Mutual like";
+          matchLabel.setAttribute("aria-label", "Mutual like with " + profile.name);
+          actions.append(matchLabel);
+        }
+        content.append(titleLine, bio, tags, actions);
+        article.append(art, content);
+        return article;
+      }
+      function renderGrid(container, profiles, context, emptyTitle, emptyText, emptyButton) {
+        container.replaceChildren();
+        if (!profiles.length) {
+          const empty = makeEmpty(emptyTitle, emptyText, emptyButton, () => {
+            if (!state.profile) setView("profile");
+            else setView("discover");
+          });
+          container.append(empty);
+          return;
+        }
+        profiles.forEach(profile => container.append(createProfileCard(profile, context)));
+      }
+      function getFilteredProfiles() {
+        const query = state.preferences.query.trim().toLowerCase();
+        return state.profiles.filter(profile =>
+          !state.likes.includes(profile.id) && !state.passes.includes(profile.id) &&
+          profile.age >= state.preferences.minAge && profile.age <= state.preferences.maxAge &&
+          (!query || [profile.name, profile.bio, ...profile.interests].join(" ").toLowerCase().includes(query))
+        );
+      }
+      function render() {
+        const hasProfile = Boolean(state.profile);
+        document.getElementById("welcomeCard").hidden = hasProfile;
+        document.getElementById("discoveryContent").hidden = !hasProfile;
+        document.getElementById("likesCount").textContent = String(state.likes.length);
+        document.getElementById("matchesCount").textContent = String(state.matches.length);
+        document.getElementById("profileIntro").textContent = hasProfile ? "This is your profile preview. Edit any detail whenever you like." : "Create a profile to start exploring fictional demo profiles.";
+        if (hasProfile) renderProfilePreview();
+        if (hasProfile) {
+          const found = getFilteredProfiles();
+          renderGrid(document.getElementById("discoverGrid"), found, "discover",
+            state.profiles.every(profile => state.likes.includes(profile.id) || state.passes.includes(profile.id))
+              ? "You’ve seen everyone" : "No profiles found",
+            state.profiles.every(profile => state.likes.includes(profile.id) || state.passes.includes(profile.id))
+              ? "Your demo discovery list is all caught up. Reset demo data in Settings to start again."
+              : "Try changing the age range or search, or clear filters to see more profiles.",
+            null);
+          document.getElementById("resultsCount").textContent = found.length + (found.length === 1 ? " profile" : " profiles");
+        }
+        const likedProfiles = state.profiles.filter(profile => state.likes.includes(profile.id));
+        renderGrid(document.getElementById("likesGrid"), likedProfiles, "likes", "No likes yet",
+          hasProfile ? "When someone sparks your interest, like them from Discover." : "Create your profile to start exploring.",
+          hasProfile ? "Explore profiles" : "Create your profile");
+        const matchedProfiles = state.profiles.filter(profile => state.matches.includes(profile.id));
+        renderGrid(document.getElementById("matchesGrid"), matchedProfiles, "matches", "No matches just yet",
+          hasProfile ? "A mutual like with a fictional demo profile will appear here." : "Create your profile to start exploring.",
+          hasProfile ? "Discover people" : "Create your profile");
+        document.getElementById("removePhotoButton").hidden = !(state.profile && state.profile.photo);
+        if (currentView === "profile") fillProfileForm();
+      }
+      function renderProfilePreview() {
+        const profile = state.profile;
+        document.getElementById("profilePreviewName").textContent = profile.name;
+        document.getElementById("profilePreviewAge").textContent = profile.age + " years old";
+        document.getElementById("profilePreviewBio").textContent = profile.bio || "A little about you will appear here.";
+        document.getElementById("profileInitial").textContent = profile.name.charAt(0).toUpperCase();
+        const previewPhoto = document.getElementById("profilePhotoPreview");
+        if (profile.photo) {
+          previewPhoto.src = profile.photo;
+          previewPhoto.alt = "Profile photo of " + profile.name;
+          previewPhoto.hidden = false;
+        } else {
+          previewPhoto.removeAttribute("src");
+          previewPhoto.alt = "";
+          previewPhoto.hidden = true;
+        }
+        const tags = document.getElementById("profilePreviewInterests");
+        tags.replaceChildren();
+        profile.interests.forEach(item => addTag(tags, item));
+      }
+      function fillProfileForm() {
+        const profile = state.profile;
+        document.getElementById("displayName").value = profile ? profile.name : "";
+        document.getElementById("age").value = profile ? String(profile.age) : "";
+        document.getElementById("bio").value = profile ? profile.bio : "";
+        document.getElementById("interests").value = profile ? profile.interests.join(", ") : "";
+        document.getElementById("photo").value = "";
+        document.getElementById("profileError").textContent = "";
+      }
+      function openDetails(id) {
+        const profile = state.profiles.find(item => item.id === id);
+        if (!profile) return;
+        detailProfileId = id;
+        const art = document.getElementById("detailArt");
+        const image = document.getElementById("detailPhoto");
+        const initial = document.getElementById("detailInitial");
+        addAvatar(art, profile, image, initial);
+        document.getElementById("detailName").textContent = profile.name;
+        document.getElementById("detailAge").textContent = profile.age + " · Fictional demo profile";
+        document.getElementById("detailBio").textContent = profile.bio;
+        const tags = document.getElementById("detailInterests");
+        tags.replaceChildren();
+        profile.interests.forEach(item => addTag(tags, item));
+        document.getElementById("detailPass").disabled = state.likes.includes(id) || state.passes.includes(id);
+        document.getElementById("detailLike").disabled = state.likes.includes(id) || state.passes.includes(id);
+        document.getElementById("detailDialog").showModal();
+      }
+      function chooseProfile(id, action) {
+        if (action === "like") {
+          state.passes = state.passes.filter(item => item !== id);
+          if (!state.likes.includes(id)) state.likes.push(id);
+        } else {
+          state.likes = state.likes.filter(item => item !== id);
+          if (!state.passes.includes(id)) state.passes.push(id);
+        }
+        saveState(action === "like" ? "Like saved in this browser." : "Pass saved in this browser.");
+      }
+      function populateAgeFilters() {
+        const min = document.getElementById("minAge");
+        const max = document.getElementById("maxAge");
+        for (let age = 18; age < 120; age += 1) {
+          const minOption = document.createElement("option");
+          minOption.value = String(age);
+          minOption.textContent = String(age);
+          min.append(minOption);
+          const maxOption = document.createElement("option");
+          maxOption.value = String(age);
+          maxOption.textContent = String(age);
+          max.append(maxOption);
+        }
+        const anyOption = document.createElement("option");
+        anyOption.value = "120";
+        anyOption.textContent = "Any";
+        max.append(anyOption);
+      }
+      function handleFilterChange() {
+        const min = Number(document.getElementById("minAge").value);
+        const max = Number(document.getElementById("maxAge").value);
+        if (min > max) {
+          document.getElementById("maxAge").value = String(min);
+          state.preferences.maxAge = min;
+        } else {
+          state.preferences.maxAge = max;
+        }
+        state.preferences.minAge = min;
+        state.preferences.query = document.getElementById("profileSearch").value.slice(0, 80);
+        persistState(true);
+        render();
+      }
+      function readPhoto(file) {
+        return new Promise((resolve, reject) => {
+          if (!file) {
+            resolve(state.profile ? state.profile.photo : null);
+            return;
+          }
+          const allowed = ["image/jpeg", "image/png", "image/webp"];
+          if (!allowed.includes(file.type)) {
+            reject(new Error("Choose a JPG, PNG, or WebP image."));
+            return;
+          }
+          if (file.size > MAX_PHOTO_BYTES) {
+            reject(new Error("Choose an image smaller than 1.5 MB."));
+            return;
+          }
+          const reader = new FileReader();
+          reader.addEventListener("load", () => {
+            if (typeof reader.result !== "string" || !reader.result.startsWith("data:image/")) {
+              reject(new Error("That image could not be read. Try another file."));
+              return;
+            }
+            resolve(reader.result);
+          });
+          reader.addEventListener("error", () => reject(new Error("That image could not be read. Try another file.")));
+          reader.readAsDataURL(file);
+        });
+      }
+      async function submitProfile(event) {
+        event.preventDefault();
+        const form = event.currentTarget;
+        if (!form.reportValidity()) return;
+        const name = document.getElementById("displayName").value.trim();
+        const age = Number(document.getElementById("age").value);
+        const bio = document.getElementById("bio").value.trim();
+        const interests = document.getElementById("interests").value.split(",").map(item => item.trim()).filter(Boolean).slice(0, 8);
+        const error = document.getElementById("profileError");
+        if (!name || !Number.isInteger(age) || age < 18 || age > 120) {
+          error.textContent = "Enter a display name and an age from 18 to 120.";
+          return;
+        }
+        if (bio.length > 280 || interests.some(item => item.length > 30)) {
+          error.textContent = "Please shorten your bio or keep each interest under 30 characters.";
+          return;
+        }
+        error.textContent = "";
+        try {
+          const photo = await readPhoto(document.getElementById("photo").files[0]);
+          state.profile = { name, age, bio, interests, photo };
+          const saved = persistState(false);
+          render();
+          setView("discover");
+          if (saved) notify("Your profile is saved in this browser.", false);
+        } catch (exception) {
+          error.textContent = exception instanceof Error ? exception.message : "The photo could not be saved.";
+        }
+      }
+      function exportData() {
+        const contents = JSON.stringify(state, null, 2);
+        const blob = new Blob([contents], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "kindred-local-data.json";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+        notify("JSON export downloaded.", false);
+      }
+      function resetDemo() {
+        if (!window.confirm("Reset likes, passes, matches, and filters? Your profile will be kept.")) return;
+        state.likes = [];
+        state.passes = [];
+        state.preferences = { ...defaultPreferences };
+        saveState("Demo activity was reset. Your profile is unchanged.");
+        document.getElementById("profileSearch").value = "";
+        document.getElementById("minAge").value = String(defaultPreferences.minAge);
+        document.getElementById("maxAge").value = String(defaultPreferences.maxAge);
+      }
+      function deleteData() {
+        if (!window.confirm("Permanently delete this app’s saved profile and activity from this browser?")) return;
+        try {
+          storage.remove();
+          state = createDefaultState();
+          storageBlocked = false;
+          hideStorageWarning();
+          setView("discover");
+          render();
+          notify("Saved app data was deleted. A fresh demo is ready.", false);
+        } catch (error) {
+          showStorageWarning("Could not delete saved data because browser storage is unavailable. No data was intentionally cleared.");
+          notify("Saved data could not be deleted.", true);
+        }
+      }
+      document.querySelectorAll(".nav-tab").forEach(button => button.addEventListener("click", () => setView(button.dataset.view)));
+      document.getElementById("brandHome").addEventListener("click", event => { event.preventDefault(); setView("discover"); });
+      document.getElementById("createProfileButton").addEventListener("click", () => { setView("profile"); document.getElementById("displayName").focus(); });
+      document.getElementById("profileForm").addEventListener("submit", submitProfile);
+      document.getElementById("closeDetail").addEventListener("click", () => document.getElementById("detailDialog").close());
+      document.getElementById("detailDialog").addEventListener("click", event => {
+        if (event.target === event.currentTarget) event.currentTarget.close();
+      });
+      document.getElementById("detailLike").addEventListener("click", () => {
+        if (detailProfileId) chooseProfile(detailProfileId, "like");
+        document.getElementById("detailDialog").close();
+      });
+      document.getElementById("detailPass").addEventListener("click", () => {
+        if (detailProfileId) chooseProfile(detailProfileId, "pass");
+        document.getElementById("detailDialog").close();
+      });
+      document.getElementById("profileSearch").addEventListener("input", handleFilterChange);
+      document.getElementById("minAge").addEventListener("change", handleFilterChange);
+      document.getElementById("maxAge").addEventListener("change", handleFilterChange);
+      document.getElementById("resetFilters").addEventListener("click", () => {
+        state.preferences = { ...defaultPreferences };
+        document.getElementById("profileSearch").value = "";
+        document.getElementById("minAge").value = String(defaultPreferences.minAge);
+        document.getElementById("maxAge").value = String(defaultPreferences.maxAge);
+        persistState(true);
+        render();
+      });
+      document.getElementById("removePhotoButton").addEventListener("click", () => {
+        if (!state.profile) return;
+        state.profile.photo = null;
+        saveState("Profile photo removed.");
+      });
+      document.getElementById("exportButton").addEventListener("click", exportData);
+      document.getElementById("resetDemoButton").addEventListener("click", resetDemo);
+      document.getElementById("deleteDataButton").addEventListener("click", deleteData);
+
+      populateAgeFilters();
+      loadState();
+      document.getElementById("profileSearch").value = state.preferences.query;
+      document.getElementById("minAge").value = String(state.preferences.minAge);
+      document.getElementById("maxAge").value = String(state.preferences.maxAge);
+      if (state.profile) fillProfileForm();
+      render();
+    })();
+  </script>
+</body>
+</html>
